@@ -1,63 +1,179 @@
-# ритм — habit tracker
+# ритм
 
-Минималистичный Flutter-каркас приложения привычек с локальным хранением, базовой аналитикой и демонстрационной freemium-моделью.
+Мобильное приложение для привычек и повседневной продуктивности. Оно помогает выбрать небольшие регулярные действия, отмечать выполнение и видеть прогресс. Интерфейс рассчитан на молодую аудиторию: тёмная тема по умолчанию, контрастный лайм, крупная типографика и короткие интерактивные сценарии.
 
-## Структура проекта
+> **Статус:** учебный / демонстрационный каркас. Локальное ведение привычек и аналитические экраны работают. Покупки, экспорт, серверная синхронизация и некоторые функции Pro показаны как UI-заготовки и не являются готовыми сервисами.
+
+## Возможности
+
+- **Первый запуск:** onboarding с кратким знакомством, выбором целей и стартовых привычек. Выбранные привычки сохраняются локально.
+- **Сегодня:** приветствие по времени суток, список активных привычек, отметка чек-ина, дневной прогресс и серия выполнений.
+- **Привычки:** создание, редактирование, архивирование и возврат из архива. Для расписания доступны ежедневная цель, дни недели и число выполнений в неделю.
+- **Карточка привычки:** серия, доля выполненных дней, календарь отметок за 12 недель и история чек-инов.
+- **Обзор:** график выполнений за неделю или месяц и основные счётчики.
+- **Профиль:** переключатель темы, разрешение на локальные уведомления и экран подписки.
+- **Freemium UI:** до 5 активных привычек на бесплатном плане; в paywall отображаются сравнение Free/Pro, пробный период и выбор тарифа.
+- **Демо-данные:** при пустой базе репозиторий добавляет шесть стартовых привычек. В обычном onboarding можно выбрать свои стартовые привычки.
+
+### Ограничения текущей версии
+
+- Paywall не подключён к магазину приложений: пробный период лишь включает Pro в памяти до перезапуска приложения. Деньги не списываются.
+- Восстановление покупок — заглушка.
+- Напоминания не планируются по времени: при включённом разрешении приложение показывает локальное уведомление после нового чек-ина.
+- Корреляции привычек и экспорт данных пока не реализованы; интерфейс сообщает об ограничении или предлагает Pro.
+- Данные хранятся только на устройстве. Авторизации, Supabase и синхронизации между устройствами нет.
+- «Не курить» и другие цели можно добавить как обычные привычки, но специализированного плана отказа от курения в приложении нет.
+
+## Технологии
+
+| Область | Используется |
+| --- | --- |
+| SDK | Flutter 3.x, Dart 3 с sound null safety |
+| Состояние | Riverpod (`flutter_riverpod`, `riverpod_annotation`) |
+| Навигация | `go_router` |
+| Локальная БД | Drift + SQLite |
+| Модели | Freezed + `json_serializable` |
+| Настройки и секреты | `shared_preferences`, `flutter_secure_storage` |
+| Уведомления | `flutter_local_notifications`, `timezone` |
+| UI | Material 3 с собственными компонентами, `google_fonts`, `lucide_icons_flutter` |
+| Анимации и графики | `flutter_animate`, implicit animations, `fl_chart` |
+| Тесты | `flutter_test` |
+
+Drift выбран для реляционных данных: привычки связаны с чек-инами, а SQLite даёт транзакции и надёжное локальное хранение. Freezed-модели отделены от Drift-таблиц, репозиторий предоставляет доменный интерфейс для возможной будущей замены или дополнения источника данных.
+
+## Структура
 
 ```text
 lib/
 ├── core/
-│   ├── constants/app_strings.dart
-│   ├── di/providers.dart
-│   ├── router/app_router.dart
-│   ├── services/notification_service.dart
-│   ├── theme/{app_colors,app_theme}.dart
-│   ├── utils/secure_token_store.dart
-│   └── widgets/{app_card,app_shell,press_scale,primary_button}.dart
+│   ├── constants/
+│   │   └── app_strings.dart              # UI-тексты в одном месте
+│   ├── di/
+│   │   └── providers.dart                # Riverpod-провайдеры и настройки
+│   ├── router/
+│   │   └── app_router.dart               # Маршруты и переходы
+│   ├── services/
+│   │   └── notification_service.dart
+│   ├── theme/
+│   │   ├── app_colors.dart               # ThemeExtension и палитра
+│   │   └── app_theme.dart
+│   ├── utils/
+│   │   └── secure_token_store.dart
+│   └── widgets/
+│       ├── app_card.dart
+│       ├── app_shell.dart                 # Нижняя навигация
+│       ├── error_card.dart
+│       ├── press_scale.dart
+│       └── primary_button.dart
 ├── features/
-│   ├── analytics/presentation/analytics_screen.dart
+│   ├── analytics/presentation/
+│   │   └── analytics_screen.dart
 │   ├── habits/
 │   │   ├── data/
-│   │   │   ├── local/app_database.dart
-│   │   │   └── repositories/drift_habit_repository.dart
+│   │   │   ├── local/app_database.dart   # Drift-таблицы
+│   │   │   └── repositories/
+│   │   │       └── drift_habit_repository.dart
 │   │   ├── domain/
-│   │   │   ├── models/{habit.dart,check_in.dart}
-│   │   │   ├── repositories/habit_repository.dart
-│   │   │   ├── use_cases/habit_use_cases.dart
+│   │   │   ├── models/{habit,check_in}.dart
+│   │   │   ├── repositories/
+│   │   │   │   └── habit_repository.dart
+│   │   │   ├── use_cases/
+│   │   │   │   └── habit_use_cases.dart
 │   │   │   └── streak_calculator.dart
 │   │   └── presentation/
-│   │       ├── {habit_detail_screen.dart,habits_screen.dart}
+│   │       ├── habit_detail_screen.dart
+│   │       ├── habits_screen.dart
 │   │       └── widgets/habit_tile.dart
-│   ├── home/presentation/{home_screen.dart,widgets/progress_ring.dart}
-│   ├── onboarding/presentation/onboarding_screen.dart
-│   ├── profile/presentation/profile_screen.dart
+│   ├── home/presentation/
+│   │   ├── home_screen.dart
+│   │   └── widgets/progress_ring.dart
+│   ├── onboarding/presentation/
+│   │   └── onboarding_screen.dart
+│   ├── profile/presentation/
+│   │   └── profile_screen.dart
 │   └── subscription/
-│       ├── domain/{feature.dart,subscription_repository.dart}
+│       ├── domain/{feature,subscription_repository}.dart
 │       └── presentation/paywall_screen.dart
 └── main.dart
+
 test/
-└── features/{habits/streak_calculator_test.dart,subscription/feature_access_test.dart}
+└── features/
+    ├── habits/streak_calculator_test.dart
+    └── subscription/feature_access_test.dart
 ```
 
-Файлы `*.freezed.dart`, `*.g.dart` и `app_database.g.dart` создаются генераторами.
+Файлы с суффиксами `.freezed.dart`, `.g.dart` и `app_database.g.dart` сгенерированы; вручную их редактировать не нужно. Исходные файлы моделей используют `part`-директивы для генерации Freezed/JSON-кода.
 
-## Запуск
+## Требования
 
-Требуются Flutter 3.47+ и Dart 3.13+.
+- Flutter **3.47+** и Dart **3.13+**.
+- Для Android-сборки — Android SDK и настроенный JDK, совместимый с установленной версией Android Gradle Plugin.
+- Для запуска на устройстве — Android-эмулятор, подключённое Android-устройство либо настроенный iOS Simulator на macOS.
+
+## Установка и запуск
+
+В PowerShell из корня проекта:
 
 ```powershell
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
 flutter run
+```
+
+При первом запуске откроется onboarding. После завершения будут доступны основные разделы через нижнюю навигацию. Чтобы собрать Android debug APK:
+
+```powershell
+flutter build apk --debug
+```
+
+Готовый APK находится в `build\app\outputs\flutter-apk\app-debug.apk`.
+
+### Генерация Drift, Freezed и Riverpod-кода
+
+После изменения моделей, таблиц или аннотированных провайдеров запустите генератор:
+
+```powershell
+dart run build_runner build
+```
+
+На Windows генератор может испытывать проблемы с AOT-компиляцией, если путь к проекту содержит кириллицу. Надёжный вариант — открыть проект из пути только с латинскими символами. Как временная альтернатива можно назначить корню проекта букву диска через `subst`:
+
+```powershell
+subst R: "C:\Users\<имя>\Desktop\Курсовая"
+Set-Location R:\
+dart run build_runner build
+Set-Location C:\
+subst R: /d
+```
+
+Замените путь в команде на фактическое расположение проекта. Если ранее генератор или Gradle запускались по другому пути, сначала выполните `flutter clean`, а затем повторите генерацию/сборку. Не удаляйте `build_runner`-файлы вручную.
+
+## Проверки
+
+```powershell
+flutter analyze
 flutter test
 ```
 
-На первом запуске приложение покажет onboarding и сохранит локальные демо-привычки. Тёмная тема включена по умолчанию. Drift хранит привычки и чек-ины в SQLite; Freezed описывает сериализуемые модели. Подписочный репозиторий пока демонстрационный: покупка переключает Pro только до закрытия приложения и не списывает деньги.
+Тесты проверяют расчёт серии (сегодняшний чек-ин, пропуск текущего дня и разрыв серии) и ограничения доступа Free/Pro.
 
-## Что подключить дальше
+## Основные маршруты
 
-1. RevenueCat: продукты, 7-дневный trial, entitlement Pro и восстановление покупок.
-2. Supabase: аккаунты, синхронизация, резервное копирование и RLS.
-3. Push-сообщения: серверные напоминания, сегментация и обработка разрешений.
-4. Виджеты iOS/Android: дневной прогресс и быстрый чек-ин.
-5. Экспорт CSV/JSON и миграции схемы при изменении модели.
+| Путь | Экран |
+| --- | --- |
+| `/onboarding` | Вводный сценарий при первом запуске |
+| `/today` | Привычки и прогресс дня |
+| `/habits` | Список, расписание, редактирование и архив |
+| `/habit/:id` | Статистика и история одной привычки |
+| `/stats` | Недельный/месячный обзор |
+| `/profile` | Тема, уведомления и подписка |
+| `/paywall` | Сравнение планов и демонстрационный trial |
+
+## Что интегрировать дальше
+
+1. **RevenueCat / StoreKit / Google Play Billing:** продукты, entitlement Pro, подписка, trial и настоящее восстановление покупок.
+2. **Supabase:** учётные записи, резервное копирование и синхронизация между устройствами; отдельно настроить политики RLS.
+3. **Напоминания:** выбор времени и дней, планирование локальных уведомлений с `timezone`, обработка разрешений и отмена уведомлений.
+4. **Экспорт:** генерация CSV/JSON и системное меню передачи файлов.
+5. **Аналитика Pro:** вычисление корреляций на реальных чек-инах и расширенные временные диапазоны.
+6. **Виджеты iOS/Android:** дневной прогресс и быстрый чек-ин.
+7. **Production-подготовка:** миграции Drift, обработка удаления/сброса данных, локализация, доступность, crash reporting и тесты UI/интеграции.
